@@ -1074,6 +1074,17 @@ html.tn-phone .tn-pane.agent .tv.touch .tv-step {
 	&.drag {
 		right: calc(var(--tv-aside, 0px) + 3px);
 		padding-right: 2px;
+		/* the strip it slides off still takes the pointer: one resting there
+		   would lose the hover, get it back as the bar returned, and flip
+		   between the two for good */
+		&::after {
+			content: '';
+			position: absolute;
+			top: 0;
+			right: -2px;
+			bottom: 0;
+			width: 2px;
+		}
 	}
 	&.on {
 		-stencil-rail-thumb: var(--l2);

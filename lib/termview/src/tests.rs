@@ -103,6 +103,47 @@ fn minimap_and_thumb_reset_when_overflow_ends_or_alt_screen_starts() {
 	}
 }
 
+/// A chat's rail slides in from the edge under the pointer. One resting on
+/// the strip it slides off kept losing the hover and getting it back.
+#[test]
+fn a_pointer_resting_on_the_chat_rails_outer_edge_keeps_its_hover() {
+	<stencil_effects::Effects as stencil_ui::Plugin>::register();
+	<stencil_kit::Kit as stencil_ui::Plugin>::register();
+	let mut doc = Document::new();
+	doc.add_compiled(&stencil_kit::sheets::SCROLLBAR);
+	doc.add_compiled(&SHEET);
+	doc.set_viewport(800.0, 600.0, 1.0);
+	let body = doc.body();
+	doc.set_style(body, "margin:0");
+	let mut grid = Grid::mount(&mut doc, body);
+	doc.set_style(grid.root(), "width:800px;height:600px;--ease:ease");
+	let screen = stencil_term::Screen::new(80, 24);
+	let key = SurfaceId::new(1).unwrap();
+	grid.block(&mut doc, key);
+	grid.set_marks(key, vec![Mark { top: 20.0, reply: None, label: Rc::from("prompt") }]);
+	grid.surfaces.anchors.push((0, key));
+	grid.view.layout = Layout::new(20.0, 0, 24, &[Span { row: 0, rows: 1, h: 1200.0 }], &[]);
+	grid.view.view_h = 600.0;
+	doc.update(0.0);
+	grid.sync_bar(&mut doc, &screen, None);
+	doc.update(1000.0);
+	doc.update(2000.0);
+	let bar = grid.track.bar;
+	let rest = doc.rect_now(bar).raw();
+	doc.handle_input(stencil_ui::InputEvent::PointerMove {
+		x:       rest.right() - 0.5,
+		y:       rest.center().y,
+		pointer: stencil_ui::Pointer::MOUSE,
+		mods:    stencil_ui::Modifiers::default(),
+	});
+	for frame in 1..=40 {
+		doc.update(f64::from(frame).mul_add(16.0, 2000.0));
+		doc.update_hover();
+		assert!(doc.hovered_within(bar).is_some(), "frame {frame}: the rail keeps the hover");
+	}
+	assert!(doc.rect_now(bar).raw().right() < rest.right() - 1.0, "the rail slid in");
+}
+
 /// A program served nowhere: the test hands the terminal its output.
 struct Silent;
 
